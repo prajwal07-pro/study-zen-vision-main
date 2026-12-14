@@ -1,3 +1,4 @@
+import { askAI } from "@/lib/ai";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,7 +34,6 @@ const QuizGenerator = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState("");
 
-  const GROQ_API_KEY = import.meta.env.VITE_GROQ_API_KEY || "";
 
   const generateQuiz = async () => {
     if (!concepts.trim()) {
@@ -53,32 +53,10 @@ const QuizGenerator = () => {
     setStep('generating');
 
     try {
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${GROQ_API_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
-          temperature: 0.5, // Lower temperature for more structured output
-          // FIX: Increased max_tokens significantly to ensure large JSON arrays don't get cut off
-          max_tokens: 8000, 
-          messages: [{
-            role: "user",
-            content: `Generate exactly ${count} multiple-choice quiz questions about: "${concepts}"\n\nRules:\n- Create exactly ${count} questions testing understanding of these concepts\n- Each question must have exactly 4 options labeled A, B, C, D\n- Provide the correct answer as a single letter (A, B, C, or D)\n- Add a brief explanation for why the answer is correct\n\nIMPORTANT: Return ONLY a JSON array with no markdown formatting, no code blocks, no extra text:\n\n[\n  {\n    "question": "What is Python?",\n    "options": ["A) A snake", "B) A programming language", "C) A calculator", "D) A game"],\n    "correctAnswer": "B",\n    "explanation": "Python is a high-level programming language used for software development."\n  }\n]\n\nReturn ONLY the JSON array, nothing else.`
-          }]
-        })
+      const generatedText = await askAI([{ role: "user", content: `Generate exactly ${count} multiple-choice quiz questions about: "${concepts}"\n\nRules:\n- Create exactly ${count} questions testing understanding of these concepts\n- Each question must have exactly 4 options labeled A, B, C, D\n- Provide the correct answer as a single letter (A, B, C, or D)\n- Add a brief explanation for why the answer is correct\n\nIMPORTANT: Return ONLY a JSON array with no markdown formatting, no code blocks, no extra text:\n\n[\n  {\n    "question": "What is Python?",\n    "options": ["A) A snake", "B) A programming language", "C) A calculator", "D) A game"],\n    "correctAnswer": "B",\n    "explanation": "Python is a high-level programming language used for software development."\n  }\n]\n\nReturn ONLY the JSON array, nothing else.` }], {
+        temperature: 0.5,
+        max_tokens: 8000,
       });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        console.error("API Error:", errorData);
-        throw new Error(`API Error ${response.status}`);
-      }
-
-      const data = await response.json();
-      const generatedText = data.choices[0].message.content;
       console.log("Raw AI response length:", generatedText.length);
 
       let jsonText = generatedText.trim();

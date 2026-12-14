@@ -1,3 +1,4 @@
+import { askAI } from "@/lib/ai";
 import { useState, useRef, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,6 @@ const Chatbot = ({ onClose }: ChatbotProps) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
-  const GROQ_API_KEY = import.meta.env.VITE_GROQ_API_KEY || "";
 
   useEffect(() => {
     scrollToBottom();
@@ -46,26 +46,10 @@ const Chatbot = ({ onClose }: ChatbotProps) => {
     setIsLoading(true);
 
     try {
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${GROQ_API_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
-          messages: currentMessages.map((msg) => ({
-            role: msg.role,
-            content: msg.content,
-          })),
-        })
-      });
-
-      const data = await response.json();
-      
-      if (!response.ok) throw new Error(data.error?.message || "Groq API error");
-
-      const text = data.choices[0].message.content;
+      const text = await askAI(currentMessages.map((msg) => ({
+        role: msg.role,
+        content: msg.content,
+      })));
 
       setMessages((prev) => [
         ...prev,
@@ -75,7 +59,7 @@ const Chatbot = ({ onClose }: ChatbotProps) => {
       console.error("Chat error:", error);
       toast({
         title: "Failed to send message",
-        description: "Please try again",
+        description: error instanceof Error ? error.message : "Please try again",
         variant: "destructive",
       });
     } finally {

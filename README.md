@@ -1,5 +1,11 @@
 # Welcome to your Lovable project
 
+## AI setup
+
+The chat assistants and quiz generator use Groq. Copy `.env.example` to `.env.local`, set `GROQ_API_KEY`, and restart `npm run dev`. For Vercel, add `GROQ_API_KEY` in the project's environment variables and redeploy. Keep the key server-side; `VITE_GROQ_API_KEY` is no longer used.
+
+Camera and screen detection run local models from `public/models` and require browser permission. Screen sharing must use the entire screen.
+
 ## Project info
 
 **URL**: https://lovable.dev/projects/537e6634-867d-4ee5-8e3e-71e72187db01

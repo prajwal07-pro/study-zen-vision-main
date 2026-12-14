@@ -5,6 +5,7 @@
   "installCommand": "npm install",
   "framework": "vite",
   "rewrites": [
+    { "source": "/api/chat", "destination": "/api/chat" },
     {
       "source": "/(.*)",
       "destination": "/index.html"

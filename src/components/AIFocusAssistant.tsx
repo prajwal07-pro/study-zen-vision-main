@@ -1,3 +1,4 @@
+import { askAI } from "@/lib/ai";
 import { useState, useRef, useEffect } from "react";
 import { Send, Bot, Loader2, Mic, MicOff, Volume2, VolumeX, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,6 @@ const AIFocusAssistant = () => {
   const synthRef = useRef<SpeechSynthesis | null>(null);
   const isWakeWordActiveRef = useRef(isWakeWordActive); // Ref for loop access
 
-  const GROQ_API_KEY = import.meta.env.VITE_GROQ_API_KEY || "";
 
   useEffect(() => {
     isWakeWordActiveRef.current = isWakeWordActive;
@@ -158,32 +158,17 @@ const AIFocusAssistant = () => {
 Keep responses brief, conversational, and encouraging (1-3 sentences max). 
 Help with: focus techniques, study tips, solving logic problems, and motivation.`;
 
-      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${GROQ_API_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
-          messages: [
-            { role: "system", content: systemPrompt },
-            ...messages.map(m => ({
-              role: m.sender === "user" ? "user" : "assistant",
-              content: m.text
-            })),
-            { role: "user", content: userInput }
-          ]
-        })
-      });
-
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error?.message || "API error");
-      
-      return data.choices[0].message.content;
+      return await askAI([
+        { role: "system", content: systemPrompt },
+        ...messages.map(m => ({
+          role: (m.sender === "user" ? "user" : "assistant") as "user" | "assistant",
+          content: m.text
+        })),
+        { role: "user", content: userInput }
+      ]);
     } catch (error) {
       console.error("Groq error:", error);
-      return "I'm sorry, I'm having trouble connecting to my brain right now! Take a deep breath and stay focused.";
+      return error instanceof Error ? error.message : "AI request failed";
     }
   };
 
